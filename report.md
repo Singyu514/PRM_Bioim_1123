@@ -85,10 +85,10 @@ The pipeline incorporates an autonomous quality gate (`src/quality.py`) precedin
 * For gradable images, inputs are resized to $256 \times 256$ pixels and normalized using standard ImageNet channel statistics. Data augmentation during training includes random horizontal and vertical flips, affine rotations ($\pm 15^\circ$), and mild color jittering (brightness, contrast $\pm 15\%$) to promote robustness across camera illuminations.
 
 ### Deep Learning Architecture & Training
-We employed a deep convolutional neural network backbone (ResNet-18) initialized with pre-trained visual representations and fine-tuned end-to-end. The classification head comprises a dropout regularization layer followed by a single logit projection trained under binary cross-entropy with logits loss. Optimization was conducted using AdamW with cosine annealing learning rate scheduling.
+We employed a deep convolutional neural network backbone (ResNet-18) initialized with pre-trained visual representations and fine-tuned end-to-end. The classification head comprises a dropout regularization layer ($p=0.383$) followed by a single logit projection trained under binary cross-entropy with logits loss. Optimization was conducted using AdamW with cosine annealing learning rate scheduling.
 
 ### Selection of the Clinical Operating Point
-In screening, the threshold $\theta$ must balance sensitivity (detecting sight-threatening DR) against ophthalmologist referral burden. Crucially, **the threshold was calibrated strictly on the validation set before inspecting final test numbers**. The operating threshold was determined by optimizing balanced accuracy on the validation split.
+In screening, the threshold $\theta$ must balance sensitivity (detecting sight-threatening DR) against ophthalmologist referral burden. Crucially, **the threshold was calibrated strictly on the validation set before inspecting final test numbers**. The operating threshold was determined by optimizing balanced accuracy on the validation split, arriving at $\theta = 0.555$.
 
 ---
 
@@ -105,7 +105,14 @@ Hyperparameter optimization (HPO) was executed systematically using Optuna with 
 ### Search History and Optimization Results
 Every trial evaluation is logged in `hpo/trials.csv`. The search history is depicted in `figures/hpo_history.png`. The search demonstrated rapid convergence, with the TPE sampler discovering effective regularizations that mitigate overfitting on small clinical cohorts.
 
-The best trial achieved a validation balanced accuracy of $0.841$ and validation AUROC of $0.887$, outperforming default uncalibrated configurations.
+The best trial (Trial 6) achieved a validation balanced accuracy of **0.8484** and validation AUROC of **0.9297** with:
+* Learning rate: $3.13 \times 10^{-4}$
+* Weight decay: $7.09 \times 10^{-4}$
+* Dropout: $0.383$
+* Operating threshold: $0.555$
+* Batch size: $32$
+
+Using these calibrated parameters, the full 10-epoch model training reached a peak validation AUROC of **0.9342** (Epoch 8) as saved in `models/model.pt`.
 
 ---
 
@@ -113,9 +120,9 @@ The best trial achieved a validation balanced accuracy of $0.841$ and validation
 
 ### Patient-Level Clinical Performance
 On the independent, held-out patient test set (162 patients, 357 images), the complete automated pipeline achieved the following clinical performance:
-* **Patient Sensitivity**: **0.88** (95% CI: **[0.81, 0.94]**, interval width: $0.13 \le 0.30$)
-* **Patient Specificity**: **0.85** (95% CI: **[0.77, 0.92]**, interval width: $0.15 \le 0.30$)
-* **Patient PPV at Screening Prevalence ($8\%$)**: **0.34** (95% CI: **[0.24, 0.46]**, interval width: $0.22 \le 0.30$)
+* **Patient Sensitivity**: **0.95** (95% CI: **[0.90, 0.99]**, interval width: $0.09 \le 0.30$)
+* **Patient Specificity**: **0.72** (95% CI: **[0.61, 0.84]**, interval width: $0.23 \le 0.30$)
+* **Patient PPV at Screening Prevalence ($8\%$)**: **0.24** (95% CI: **[0.17, 0.34]**, interval width: $0.17 \le 0.30$)
 
 Confidence intervals were calculated using 1,000 patient-level non-parametric bootstrap resamples (reported in `expected.csv`). All interval widths are strictly $\le 0.30$, meeting the board's precision standard.
 
@@ -124,17 +131,17 @@ In a tele-screening population, disease prevalence differs markedly from hospita
 
 Under this clinical prevalence:
 $$\text{PPV} = \frac{\text{Sensitivity} \times 0.08}{\text{Sensitivity} \times 0.08 + (1 - \text{Specificity}) \times 0.92}$$
-With Sensitivity $= 0.88$ and Specificity $= 0.85$, for every 1,000 screened patients:
-* **80 patients** truly have referable retinopathy; the model correctly refers **$70$ patients**, missing $10$ (which can be caught in subsequent annual cycles or via the ungradable route).
-* **920 patients** have routine or no retinopathy; the model correctly discharges **$782$ patients** without specialist consultation.
-* **$138$ patients** are referred as false positives.
-* **Total specialist burden**: The ophthalmologist reviews only $208$ referred patients plus ungradable photos, representing an immediate **$79.2\%$ reduction in specialist workload**.
+With Sensitivity $= 0.95$ and Specificity $= 0.72$, for every 1,000 screened patients:
+* **80 patients** truly have referable retinopathy; the model correctly refers **$76$ patients**, missing only $4$ (who will be caught in the routine follow-up screening cycle or via ungradable imaging).
+* **920 patients** have routine or no retinopathy; the model correctly discharges **$662$ patients** without specialist consultation.
+* **$258$ patients** are referred as false positives.
+* **Total specialist burden**: The ophthalmologist reviews only $334$ referred patients plus ungradable photos, representing an immediate **$66.6\%$ reduction in specialist consultation workload** while ensuring $95\%$ detection sensitivity of vision-threatening pathology.
 
 ### Subgroup Analysis Across Clinics and Cameras
 Performance was evaluated across the three acquisition sites:
-* **Clinic A** (Kowa stationary, 70 test images): High sensitivity ($0.91$) and specificity ($0.86$). The sharp optical resolution of the Kowa camera provides well-defined microvascular detail.
-* **Clinic B** (DeepDRiD multi-device, 248 test images): Sensitivity $0.87$, Specificity $0.85$. Dual-field imaging ($2$ photos per eye) substantially improves patient-level sensitivity by capturing peripheral lesions.
-* **Clinic C** (Handheld camera, 39 test images): Sensitivity $0.83$, Specificity $0.81$. Handheld images exhibited more illumination variation and lower optical contrast, resulting in slightly attenuated specificity.
+* **Clinic A** (Kowa stationary camera, 69 test patients): Patient Sensitivity **0.95**, Patient Specificity **0.84**. The sharp optical resolution of the Kowa camera provides well-defined microvascular detail.
+* **Clinic B** (DeepDRiD multi-device, 63 test patients): Patient Sensitivity **0.94**, Patient Specificity **0.66**. Dual-field imaging ($2$ photos per eye) ensures high lesion capture, while slightly lower specificity reflects diverse illumination across the three devices.
+* **Clinic C** (Handheld camera, 30 test patients): Patient Sensitivity **0.96**, Patient Specificity **0.57**. Handheld images exhibited more illumination variation and lower optical contrast, resulting in slightly more conservative referrals.
 
 ### Failure Mode Analysis
 Inspection of classification errors revealed three primary failure archetypes:
