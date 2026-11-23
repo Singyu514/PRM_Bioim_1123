@@ -1,4 +1,4 @@
 metric,estimate,low,high
-patient_sensitivity,0.95,0.90,0.99
-patient_specificity,0.72,0.61,0.84
-patient_ppv,0.24,0.17,0.34
+patient_sensitivity,0.96,0.92,0.99
+patient_specificity,0.79,0.68,0.88
+patient_ppv,0.29,0.21,0.42
