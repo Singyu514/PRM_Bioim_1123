@@ -177,4 +177,5 @@ Every result, table, and metric reported herein is entirely reproducible using t
 * Batch inference: `uv run python predict.py <images folder> <metadata.csv> <predictions.csv>`
 
 ### Declaration of AI Assistance
-AI assistance (Antigravity agent / LLM) was utilized during this session for: exploratory dataset scripts, cryptographic duplicate hashing, scaffolding data loaders, HPO sweeps, evaluation routines, and CLAIM formatting. All clinical interpretations, quality gates, and findings were verified against ground truth and lecture curriculum.
+We used Google Antigravity and OpenAI ChatGPT to assist with exploratory data analysis, code development and debugging, duplicate detection, hyperparameter optimization, evaluation scripts, quality assurance, and report preparation.
+All final implementation decisions, dataset handling, model evaluation results, and clinical interpretations were reviewed and verified by the team.
