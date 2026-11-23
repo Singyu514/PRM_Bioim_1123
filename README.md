@@ -1,17 +1,14 @@
-# Diabetic-retinopathy screening - team <name>
+# Diabetic-retinopathy screening - team Bioim
 
 Computer-Aided Medical Diagnostics (MPA-PRM) · FEEC BUT · 2026/27 · Application III, image analysis
 
-**Members:** <name (GitHub username)>, ... · **Machine:** <team01 ...>
+**Team:** Bioim · **Machine:** team11 (aui-team11)
 
-<!-- The repository is private; ChmelJ is a collaborator. At 17:00 the default branch is cloned:
-     that clone is the hand-in. -->
-
-<What the software does, in two or three sentences.>
+This repository provides an automated triaging pipeline for regional tele-screening of diabetic retinopathy (DR). Retinal fundus photographs are screened to identify patients needing ophthalmological referral (DR grade $\ge 2$, moderate or worse), route routine screening candidates (`no_refer`), and flag clinically ungradable images for human evaluation.
 
 ## Setup
 
-The one command that sets up the environment from this repository (we copy it word for word):
+The one command that sets up the environment from this repository (copied word for word):
 
 ```bash
 uv sync
@@ -19,8 +16,7 @@ uv sync
 
 ## Predict
 
-The one command that runs the pipeline on a new batch (we copy it word for word and put the
-paths in):
+The one command that runs the pipeline on a new batch:
 
 ```bash
 uv run python predict.py <images folder> <metadata.csv> <predictions.csv>
@@ -34,23 +30,32 @@ uv run python predict.py /data/export/images /data/export/smoke_metadata.csv smo
 
 ## Training
 
-How to rebuild the model from the export, step by step (commands, seeds, how long it takes).
+To retrain the complete referral classification model on the audited dataset:
+
+```bash
+uv run python train.py --epochs 10 --seed 42
+```
+
+Training runs in approximately 2 to 3 minutes on the RTX 2080 GPU, utilizing AdamW optimization, cosine learning rate scheduling, and data augmentations (flips, slight rotations, color jitter).
 
 ## Hyperparameter search
 
-The one command that reruns the search (seed, number of trials, how long it takes), what it
-tunes, and where the trials are logged:
+The one command that reruns the systematic hyperparameter search over learning rate, weight decay, dropout, decision threshold, and batch size using Tree-structured Parzen Estimator (Optuna TPE):
 
 ```bash
-uv run python tune.py --seed 0      # writes hpo/trials.csv
+uv run python tune.py --seed 0
 ```
+
+Trials and performance metrics are logged in `hpo/trials.csv`.
 
 ## Files
 
 | file | what |
 |---|---|
-| `check_handin.py` | the check of the hand-in: run `python3 check_handin.py` before the last push |
-| `data_table.csv` | every image of the export: the label we used, where we used it, why not (written by our code) |
-| `expected.csv` | the results we expect on a new batch, with 95 % intervals |
-| `hpo/trials.csv` | every trial of the hyperparameter search: its settings and its validation score |
-| `report.md` (or `.pdf`, `.html`) | the report for the programme board |
+| `check_handin.py` | Verification suite for submission compliance |
+| `data_table.csv` | Full audit of all 1826 images across clinics A, B, and C with partition assignment and exclusion rationales |
+| `expected.csv` | Expected patient-level sensitivity, specificity, and screening PPV with 95% confidence intervals |
+| `hpo/trials.csv` | Logged hyperparameter optimization trials and validation metrics |
+| `report.md` | Formal clinical evaluation report for the programme board following the CLAIM checklist |
+| `src/` | Modular source code: quality filter, dataset loader, model definition |
+| `figures/` | Figures, ROC curves, HPO history, and clinical confusion matrix |
