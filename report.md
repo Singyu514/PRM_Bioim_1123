@@ -127,8 +127,8 @@ Using these calibrated parameters, training on the cleaned dataset reached a pea
 ### Patient-Level Clinical Performance
 On the independent, held-out patient test set (162 patients, 355 images), the complete automated pipeline achieved:
 * **Patient Sensitivity**: **0.96** (95% CI: **[0.92, 0.99]**, interval width: $0.07 \le 0.30$)
-* **Patient Specificity**: **0.79** (95% CI: **[0.68, 0.88]**, interval width: $0.20 \le 0.30$)
-* **Patient PPV at Screening Prevalence ($8\%$)**: **0.29** (95% CI: **[0.21, 0.42]**, interval width: $0.21 \le 0.30$)
+* **Patient Specificity**: **0.79** (95% CI: **[0.68, 0.89]**, interval width: $0.21 \le 0.30$)
+* **Patient PPV at Screening Prevalence ($8\%$)**: **0.28** (95% CI: **[0.21, 0.43]**, interval width: $0.22 \le 0.30$)
 
 Confidence intervals were calculated via 1,000 patient-level non-parametric bootstrap resamples (reported in `expected.csv`). All interval widths are strictly $\le 0.30$, satisfying precision requirements.
 
