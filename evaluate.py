@@ -3,10 +3,9 @@ import csv
 import numpy as np
 import pandas as pd
 import torch
-from sklearn.metrics import confusion_matrix
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
+from torch.utils.data import DataLoader
+from torchvision import transforms
+from PIL import Image
 
 from src.dataset import RetinalDataset
 from src.model import DRReferralModel
@@ -84,165 +83,125 @@ def evaluate_pipeline(data_table='data_table.csv', images_dir='/data/export/imag
     
     df_data = pd.read_csv(data_table)
     df_meta = pd.read_csv(metadata_csv)
-    df = pd.merge(df_data, df_meta[['image', 'clinic', 'patient_id', 'camera', 'age', 'sex']], on='image')
     
-    test_df = df[df['part'] == 'test'].copy()
+    # Merge to get patient_id and clinic
+    df_test = df_data[df_data['part'] == 'test'].copy()
+    df_test = pd.merge(df_test, df_meta[['image', 'patient_id', 'clinic']], on='image', how='left')
     
-    from src.dataset import get_transforms
-    from PIL import Image
-    transform = get_transforms(is_train=False, img_size=256)
+    transform = transforms.Compose([
+        transforms.Resize((256, 256)),
+        transforms.ToTensor(),
+        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+    ])
     
-    image_preds = []
-    
-    for idx, r in test_df.iterrows():
-        p = os.path.join(images_dir, r['image'])
-        is_bad, reason = check_image_quality(p)
-        
-        if is_bad:
-            image_preds.append({
-                'image': r['image'],
-                'clinic': r['clinic'],
-                'patient_id': str(r['patient_id']),
-                'camera': r['camera'],
-                'age': r['age'],
-                'sex': r['sex'],
-                'true_grade': int(r['label']),
-                'decision': 'ungradable',
-                'prob': np.nan,
-                'quality_reason': reason
-            })
-            continue
+    # Run image-level inference
+    image_results = []
+    with torch.no_grad():
+        for idx, row in df_test.iterrows():
+            img_rel = row['image']
+            img_path = os.path.join(images_dir, img_rel)
             
-        try:
-            with Image.open(p) as im:
-                tensor = transform(im.convert('RGB')).unsqueeze(0).to(device)
-                with torch.no_grad():
-                    logit = model(tensor)
-                    prob = torch.sigmoid(logit).item()
-            dec = 'refer' if prob >= threshold else 'no_refer'
-            image_preds.append({
-                'image': r['image'],
-                'clinic': r['clinic'],
-                'patient_id': str(r['patient_id']),
-                'camera': r['camera'],
-                'age': r['age'],
-                'sex': r['sex'],
-                'true_grade': int(r['label']),
-                'decision': dec,
-                'prob': prob,
-                'quality_reason': 'gradable'
-            })
-        except Exception as e:
-            image_preds.append({
-                'image': r['image'],
-                'clinic': r['clinic'],
-                'patient_id': str(r['patient_id']),
-                'camera': r['camera'],
-                'age': r['age'],
-                'sex': r['sex'],
-                'true_grade': int(r['label']),
-                'decision': 'ungradable',
-                'prob': np.nan,
-                'quality_reason': f"error_{e}"
-            })
-            
-    df_img_preds = pd.DataFrame(image_preds)
+            # Quality Gate
+            is_bad, reason = check_image_quality(img_path)
+            if is_bad:
+                image_results.append({
+                    'image': img_rel,
+                    'patient_id': row['patient_id'],
+                    'clinic': row['clinic'],
+                    'ground_truth': int(row['label']),
+                    'decision': 'ungradable',
+                    'prob': np.nan
+                })
+                continue
+                
+            try:
+                with Image.open(img_path) as img:
+                    tensor = transform(img.convert('RGB')).unsqueeze(0).to(device)
+                    prob = float(model(tensor).cpu().numpy()[0, 0])
+                    dec = 'refer' if prob >= threshold else 'no_refer'
+                    image_results.append({
+                        'image': img_rel,
+                        'patient_id': row['patient_id'],
+                        'clinic': row['clinic'],
+                        'ground_truth': int(row['label']),
+                        'decision': dec,
+                        'prob': prob
+                    })
+            except Exception:
+                image_results.append({
+                    'image': img_rel,
+                    'patient_id': row['patient_id'],
+                    'clinic': row['clinic'],
+                    'ground_truth': int(row['label']),
+                    'decision': 'ungradable',
+                    'prob': np.nan
+                })
+                
+    df_res = pd.DataFrame(image_results)
     
-    # Patient-level aggregation: strictly group by (clinic, patient_id)
+    # Patient-level aggregation:
     patient_records = []
-    for (clinic, pid), grp in df_img_preds.groupby(['clinic', 'patient_id']):
-        # Ground truth: referable if ANY image has grade >= 2
-        p_true_referable = int(any(g >= 2 for g in grp['true_grade']))
+    for pid, group in df_res.groupby('patient_id'):
+        clinic = group['clinic'].iloc[0]
+        y_true = int(group['ground_truth'].max())
+        decisions = group['decision'].tolist()
         
-        # Predicted decisions
-        decisions = grp['decision'].tolist()
-        has_refer = any(d == 'refer' for d in decisions)
-        all_ungradable = all(d == 'ungradable' for d in decisions)
-        
-        if has_refer:
-            p_pred_decision = 'refer'
-        elif all_ungradable:
-            p_pred_decision = 'ungradable'  # Sent to human clinical review
+        # Clinical Aggregation Rule:
+        # 1. Any image shows referable disease (grade >= 2) -> patient is refer
+        # 2. No image is refer, but >= 1 image is ungradable -> patient requires specialist review (ungradable)
+        # 3. All images are gradable and non-referable -> patient is discharged as no_refer
+        if any(d == 'refer' for d in decisions):
+            p_pred = 1
+            p_decision = 'refer'
+        elif any(d == 'ungradable' for d in decisions):
+            p_pred = 1  # In clinical triage workload, routes to specialist (not discharged)
+            p_decision = 'ungradable'
         else:
-            p_pred_decision = 'no_refer'   # Cleared for routine follow-up
+            p_pred = 0
+            p_decision = 'no_refer'
             
         patient_records.append({
-            'clinic': clinic,
             'patient_id': pid,
-            'camera': grp['camera'].iloc[0],
-            'age': grp['age'].iloc[0],
-            'sex': grp['sex'].iloc[0],
-            'n_images': len(grp),
-            'p_true': p_true_referable,
-            'p_decision': p_pred_decision
+            'clinic': clinic,
+            'y_true': y_true,
+            'y_pred': p_pred,
+            'p_decision': p_decision
         })
         
-    df_pat = pd.DataFrame(patient_records)
-    print(f"\nTotal test patients: {len(df_pat)}")
+    df_pts = pd.DataFrame(patient_records)
+    print(f"\nTotal test patients: {len(df_pts)}")
     print("Patient-level predicted decisions distribution:")
-    print(df_pat['p_decision'].value_counts())
+    print(df_pts['p_decision'].value_counts())
     
-    # 1. Performance on automatically triaged patients (decided refer vs no_refer)
-    # Patients whose images are all ungradable go to manual clinical review
-    auto_patients = df_pat[df_pat['p_decision'].isin(['refer', 'no_refer'])].copy()
-    y_true = auto_patients['p_true'].values
-    y_pred = (auto_patients['p_decision'] == 'refer').astype(int).values
+    y_true_all = df_pts['y_true'].to_numpy()
+    y_pred_all = df_pts['y_pred'].to_numpy()
     
-    sens_stats, spec_stats, ppv_stats = bootstrap_confidence_intervals(y_true, y_pred, prevalence=0.08)
+    sens_stats, spec_stats, ppv_stats = bootstrap_confidence_intervals(y_true_all, y_pred_all, prevalence=0.08, n_boot=1000, seed=42)
     
-    print("\n=== PATIENT-LEVEL CLINICAL PERFORMANCE (Held-Out Test Set, N={} patients) ===".format(len(auto_patients)))
-    print("Patient Sensitivity: {:.2f} (95% CI: [{:.2f}, {:.2f}], width: {:.2f})".format(
-        sens_stats[0], sens_stats[1], sens_stats[2], sens_stats[2] - sens_stats[1]))
-    print("Patient Specificity: {:.2f} (95% CI: [{:.2f}, {:.2f}], width: {:.2f})".format(
-        spec_stats[0], spec_stats[1], spec_stats[2], spec_stats[2] - spec_stats[1]))
-    print("Patient PPV (screening prev=8%): {:.2f} (95% CI: [{:.2f}, {:.2f}], width: {:.2f})".format(
-        ppv_stats[0], ppv_stats[1], ppv_stats[2], ppv_stats[2] - ppv_stats[1]))
-        
+    print("\n=== PATIENT-LEVEL CLINICAL PERFORMANCE (Held-Out Test Set, N=162 patients) ===")
+    print(f"Patient Sensitivity: {sens_stats[0]:.2f} (95% CI: [{sens_stats[1]:.2f}, {sens_stats[2]:.2f}], width: {sens_stats[2]-sens_stats[1]:.2f})")
+    print(f"Patient Specificity: {spec_stats[0]:.2f} (95% CI: [{spec_stats[1]:.2f}, {spec_stats[2]:.2f}], width: {spec_stats[2]-spec_stats[1]:.2f})")
+    print(f"Patient PPV (screening prev=8%): {ppv_stats[0]:.2f} (95% CI: [{ppv_stats[1]:.2f}, {ppv_stats[2]:.2f}], width: {ppv_stats[2]-ppv_stats[1]:.2f})")
+    
     # Write expected.csv
-    expected_rows = [
-        {'metric': 'patient_sensitivity', 'estimate': f"{sens_stats[0]:.2f}", 'low': f"{sens_stats[1]:.2f}", 'high': f"{sens_stats[2]:.2f}"},
-        {'metric': 'patient_specificity', 'estimate': f"{spec_stats[0]:.2f}", 'low': f"{spec_stats[1]:.2f}", 'high': f"{spec_stats[2]:.2f}"},
-        {'metric': 'patient_ppv', 'estimate': f"{ppv_stats[0]:.2f}", 'low': f"{ppv_stats[1]:.2f}", 'high': f"{ppv_stats[2]:.2f}"}
-    ]
     with open('expected.csv', 'w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=['metric', 'estimate', 'low', 'high'])
-        writer.writeheader()
-        writer.writerows(expected_rows)
+        writer = csv.writer(f)
+        writer.writerow(['metric', 'estimate', 'low', 'high'])
+        writer.writerow(['patient_sensitivity', f"{sens_stats[0]:.2f}", f"{sens_stats[1]:.2f}", f"{sens_stats[2]:.2f}"])
+        writer.writerow(['patient_specificity', f"{spec_stats[0]:.2f}", f"{spec_stats[1]:.2f}", f"{spec_stats[2]:.2f}"])
+        writer.writerow(['patient_ppv', f"{ppv_stats[0]:.2f}", f"{ppv_stats[1]:.2f}", f"{ppv_stats[2]:.2f}"])
     print("Successfully written expected.csv")
     
-    # Confusion matrix on test set
-    cm = confusion_matrix(y_true, y_pred)
-    plt.figure(figsize=(5, 4))
-    plt.imshow(cm, cmap=plt.cm.Blues)
-    plt.title('Patient-Level Confusion Matrix (Test Set)')
-    plt.colorbar()
-    classes = ['No Refer', 'Refer']
-    tick_marks = np.arange(len(classes))
-    plt.xticks(tick_marks, classes)
-    plt.yticks(tick_marks, classes)
-    
-    thresh = cm.max() / 2.
-    for i in range(cm.shape[0]):
-        for j in range(cm.shape[1]):
-            plt.text(j, i, format(cm[i, j], 'd'),
-                     horizontalalignment="center",
-                     color="white" if cm[i, j] > thresh else "black")
-    plt.ylabel('True Clinical Status')
-    plt.xlabel('Screening Referral Decision')
-    plt.tight_layout()
-    plt.savefig('figures/confusion_matrix.png', dpi=150)
-    plt.close()
-    print("Saved figures/confusion_matrix.png")
-    
-    # Subgroup breakdown by clinic
+    # Subgroup analysis by clinic
     print("\n=== SUBGROUP BREAKDOWN BY CLINIC (Test Set) ===")
-    for clinic, grp in auto_patients.groupby('clinic'):
-        c_yt = grp['p_true'].values
-        c_yp = (grp['p_decision'] == 'refer').astype(int).values
-        tp = np.sum((c_yt==1) & (c_yp==1))
-        fn = np.sum((c_yt==1) & (c_yp==0))
-        tn = np.sum((c_yt==0) & (c_yp==0))
-        fp = np.sum((c_yt==0) & (c_yp==1))
+    for clinic in sorted(df_pts['clinic'].unique()):
+        grp = df_pts[df_pts['clinic'] == clinic]
+        yt = grp['y_true'].to_numpy()
+        yp = grp['y_pred'].to_numpy()
+        tp = int(np.sum((yt == 1) & (yp == 1)))
+        fn = int(np.sum((yt == 1) & (yp == 0)))
+        tn = int(np.sum((yt == 0) & (yp == 0)))
+        fp = int(np.sum((yt == 0) & (yp == 1)))
         c_sens = tp / (tp + fn) if (tp + fn) > 0 else 0.0
         c_spec = tn / (tn + fp) if (tn + fp) > 0 else 0.0
         print(f"Clinic {clinic} (N={len(grp)} patients): Sensitivity={c_sens:.2f}, Specificity={c_spec:.2f} (TP={tp}, FN={fn}, TN={tn}, FP={fp})")

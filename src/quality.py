@@ -5,8 +5,8 @@ import numpy as np
 def check_image_quality(img_path):
     """
     Automated multi-criteria quality gate for retinal fundus photographs.
-    Detects severe underexposure (black images), severe overexposure (flash artifacts),
-    and severe out-of-focus blur / loss of retinal structure.
+    Detects severe underexposure (black images/sensor failure), severe overexposure
+    (blown-out flash saturation), and severe out-of-focus blur.
     
     Returns:
         (is_ungradable: bool, reason: str)
@@ -32,7 +32,9 @@ def check_image_quality(img_path):
             return True, f"severe_underexposure_mean_{mean_val:.1f}"
             
         # 2. Severe overexposure / blown-out flash saturation
-        if mean_val > 160.0 and std_val > 110.0:
+        # Flash hotspots create intense local saturation with extreme variance (std > 85 when mean > 165, or mean > 190).
+        # Valid bright retinas maintain uniform illumination with std <= 65.
+        if (mean_val > 165.0 and std_val > 85.0) or mean_val > 190.0:
             return True, f"severe_overexposure_flash_mean_{mean_val:.1f}_std_{std_val:.1f}"
             
         # 3. Severe out-of-focus blur or featureless artifact
