@@ -1,0 +1,16 @@
+# The data stay on the machine (/data/export) and are not committed: the export is
+# licensed for this course, and photographs do not belong in a code repository.
+data/
+*.jpg
+*.jpeg
+*.png
+!figures/*.png
+# environments, caches, large weights (a model over 100 MB: put a download link in the README)
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.pt
+*.pth
+*.ckpt
+!models/*.pt
