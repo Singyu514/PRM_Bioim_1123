@@ -59,3 +59,10 @@ Trials and performance metrics are logged in `hpo/trials.csv`.
 | `report.md` | Formal clinical evaluation report for the programme board following the CLAIM checklist |
 | `src/` | Modular source code: quality filter, dataset loader, model definition |
 | `figures/` | Figures, ROC curves, HPO history, and clinical confusion matrix |
+
+## Acknowledgement
+
+Computational resources were provided by the e-INFRA CZ project (ID:90254), supported by the
+Ministry of Education, Youth and Sports of the Czech Republic: the GPU machine of the session was
+lent free of charge by the [e-INFRA CZ](https://www.e-infra.cz/en) cloud
+([MetaCentrum](https://www.metacentrum.cz/), Brno OpenStack site).

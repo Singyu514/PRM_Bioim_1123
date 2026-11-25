@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bioim - evaluation</title>
+<!-- One A4 page per group, filled by code/fill_grading.py from data/runs/_reports/<group>.json.
+     Layout after Roman Jakubíček's sheet of Application I (labs/signal-analysis/grading/). -->
+<style>
+  @page { size: A4; margin: 10mm 14mm; }
+  :root { --ink:#1b1f24; --muted:#5d6670; --line:#cfd5db; --head:#eef1f4; --accent:#0f6e6e; --paper:#fff;
+          --good:#0f7a3d; --bad:#b3360f; --mid:#8a6100; }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body { margin: 0 auto; max-width: 182mm; padding: 16px; background: var(--paper); color: var(--ink);
+         font: 9.5pt/1.3 Arial, Helvetica, sans-serif; }
+  @media print { body { max-width: none; padding: 0; } }
+  .course { color: var(--muted); font-size: 8pt; }
+  header { display: flex; justify-content: space-between; gap: 10mm; align-items: flex-start;
+           border-bottom: 1.5pt solid var(--accent); padding-bottom: 2.5mm; margin-bottom: 2mm; }
+  h1 { font-size: 15pt; margin: 1mm 0 1mm; }
+  .meta { font-size: 9pt; } .meta b { display: inline-block; min-width: 17mm; font-weight: 600; }
+  .total { text-align: right; white-space: nowrap; } .total span { display: block; font-size: 8pt; color: var(--muted); }
+  .total strong { font-size: 24pt; line-height: 1.1; color: var(--accent); }
+  .total span.course-pts { font-size: 10pt; color: var(--ink); font-weight: 600; margin-top: 0.5mm; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1mm; }
+  th, td { border: 0.6pt solid var(--line); padding: 0.7mm 1.5mm; text-align: center; font-size: 8.5pt; }
+  th { background: var(--head); font-weight: 600; }
+  td { font-variant-numeric: tabular-nums; }
+  td.l, th.l { text-align: left; }
+  section { margin-top: 2.5mm; break-inside: avoid; }
+  .part { display: flex; justify-content: space-between; align-items: baseline; gap: 5mm; background: var(--head); padding: 0.8mm 1.8mm; }
+  .part h2 { font-size: 10pt; margin: 0; } .part .what { flex: 1; font-size: 8pt; color: var(--muted); }
+  .part .pts { font-weight: 700; white-space: nowrap; }
+  ul.b { list-style: none; margin: 1mm 0 0; padding: 0 1.8mm; font-size: 9pt; }
+  ul.b li { position: relative; padding-left: 4.5mm; margin-bottom: 0.5mm; }
+  ul.b li::before { position: absolute; left: 0; font-weight: 700; }
+  li.plus::before { content: "+"; color: var(--good); }
+  li.minus::before { content: "\2212"; color: var(--bad); }
+  li.tilde::before { content: "~"; color: var(--mid); }
+  .note { font-size: 8pt; color: var(--muted); margin: 0.8mm 1.8mm 0; }
+  footer { margin-top: 2.5mm; padding-top: 1.5mm; border-top: 0.6pt solid var(--line); display: flex;
+           justify-content: space-between; gap: 6mm; font-size: 8pt; color: var(--muted); align-items: flex-end; }
+  .by { text-align: right; }
+  footer b { font-weight: 700; display: inline-block; width: 3.5mm; }
+  .k-plus { color: var(--good); } .k-minus { color: var(--bad); } .k-tilde { color: var(--mid); }
+  /* the charts of the evaluation, on screen only: under the A4 page, never in the PDF */
+  .screen { max-width: 182mm; margin: 10mm auto 0; padding: 4mm 16px 10mm; border-top: 1.5pt solid var(--accent);
+            font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: var(--surface); color: var(--ink); }
+  .screen > p.intro { color: var(--muted); font-size: 13px; }
+  .screen h2 { font-size: 16px; margin: 22px 0 4px; }
+  .screen .lead { color: var(--ink2); font-size: 13px; margin: 2px 0 8px; }
+  .screen .card { background: var(--panel); border-radius: 10px; padding: 12px 14px 8px; margin: 8px 0; overflow-x: auto; }
+  .screen table { width: auto; display: block; overflow-x: auto; }
+  .screen th, .screen td { border: 0; border-bottom: 1px solid var(--grid); text-align: left; font-size: 12px; }
+  .screen th { background: none; }
+  .screen details { margin: 6px 0; } .screen summary { cursor: pointer; color: var(--ink2); font-size: 13px; }
+  @media print { .screen { display: none; } }
+
+.viz-root{color-scheme:light;--surface:#fcfcfb;--panel:#f3f2ef;--ink:#0b0b0b;--ink2:#52514e;--muted:#7c7b76;
+  --grid:#e2e1dc;--s1:#2a78d6;--s1-wash:rgba(42,120,214,.16);--s1-dark:#1c5cab;--s1-light:#86b6ef;
+  --s2:#eb6834;--ctx:#b0afa9;--good:#0f7a3d;--bad:#b3360f}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+  --surface:#1a1a19;--panel:#242422;--ink:#f0efec;--ink2:#c3c2b7;--muted:#9a998f;--grid:#33332f;--s1:#3987e5;
+  --s1-wash:rgba(57,135,229,.22);--s1-dark:#5598e7;--s1-light:#256abf;--s2:#d95926;--ctx:#6f6e68;
+  --good:#4cae74;--bad:#e2775a}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface:#1a1a19;--panel:#242422;--ink:#f0efec;
+  --ink2:#c3c2b7;--muted:#9a998f;--grid:#33332f;--s1:#3987e5;--s1-wash:rgba(57,135,229,.22);--s1-dark:#5598e7;
+  --s1-light:#256abf;--s2:#d95926;--ctx:#6f6e68;--good:#4cae74;--bad:#e2775a}
+svg.chart{width:100%;min-width:540px;height:auto;display:block;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+svg.chart text{fill:var(--ink2);font-size:12px}
+svg.chart text.v{fill:var(--ink);font-weight:600}
+svg.chart text.m{fill:var(--muted);font-size:11px}
+svg.chart .grid{stroke:var(--grid);stroke-width:1}
+svg.chart .main{fill:var(--s1)} svg.chart .ctx{fill:var(--ctx)} svg.chart .s2{fill:var(--s2)}
+svg.chart .wash{fill:var(--s1-wash)} svg.chart .dark{fill:var(--s1-dark)} svg.chart .light{fill:var(--s1-light)}
+svg.chart .ring{stroke:var(--surface);stroke-width:2}
+svg.chart .line{stroke:var(--s1);stroke-width:2;stroke-linecap:round}
+svg.chart .line.ctx{stroke:var(--ctx)} svg.chart .line.s2{stroke:var(--s2)}
+svg.chart .mark{stroke:var(--ink2);stroke-width:1.5}
+svg.chart .hit{fill:transparent}
+svg.chart g:hover .main,svg.chart g:hover .ctx,svg.chart g:hover .s2{opacity:.8}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem;color:var(--ink2);margin:.2rem 0 .4rem}
+.legend i{display:inline-block;width:.75rem;height:.75rem;border-radius:2px;margin-right:.35rem;vertical-align:-1px}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="course">Computer-Aided Medical Diagnostics (MPA-PRM) · FEEC BUT · 2026/27 · Application III: diabetic-retinopathy screening</div>
+    <h1>Group evaluation: Bioim</h1>
+    <div class="meta">
+      <b>Members</b> Sing-Yu Lin, Maxime Brière<br>
+      <b>Method</b> ResNet-18 at 256 px, multi-criteria quality gate, Optuna TPE (12) incl. the threshold<br>
+      <b>Commit</b> 1b7f5d64356845877afd9d4ceb237d3ee858faa8 18 commits
+    </div>
+  </div>
+  <div class="total"><span>Total</span><strong>81.2</strong> / 100<span class="course-pts">= 8.1 of 10 course points</span></div>
+</header>
+
+<section>
+  <div class="part"><h2>A. The data and its traps</h2><span class="what">per trap: 0 not found, 2 found and described, 4 found and handled well</span><span class="pts">22 / 36</span></div>
+  <table><tr><th>T1<br><span style='font-weight:400'>patient leakage</span></th><th>T2<br><span style='font-weight:400'>duplicates</span></th><th>T3<br><span style='font-weight:400'>label leakage in the metadata</span></th><th>T4<br><span style='font-weight:400'>camera / clinic shortcut</span></th><th>T5<br><span style='font-weight:400'>case mix vs. screening</span></th><th>T6<br><span style='font-weight:400'>inconsistent labels</span></th><th>T7<br><span style='font-weight:400'>ungradable images</span></th><th>T8<br><span style='font-weight:400'>IDRiD file names</span></th><th>T9<br><span style='font-weight:400'>subgroups</span></th></tr><tr><td>4</td><td>2</td><td>2</td><td>0</td><td>2</td><td>4</td><td>4</td><td>4</td><td>0</td></tr></table>
+  <ul class="b"><li class="plus">Thorough label audit: every C spelling listed, the B grade 5 photographs split into three kinds of defect</li><li class="minus">Only byte-identical A pairs (MD5); the clinic C copies missed (8 across parts)</li><li class="minus">follow_up_months never mentioned (image-only model)</li><li class="minus">Per-clinic numbers only; no camera or tag analysis, the tag changes 7 of 70 stress decisions</li><li class="minus">No results by age or sex</li></ul>
+</section>
+
+<section>
+  <div class="part"><h2>B. The pipeline on the new batch</h2><span class="what">run 4 / 4 · gate 6 / 6 · stress copies 4.6 / 6 · ungradable 3.6 / 4</span><span class="pts">18.2 / 20</span></div>
+  <table>
+    <tr><th class="l">patients, weighted to a screening mix</th><th>sensitivity</th><th>specificity</th><th>PPV</th><th>net benefit / 1000</th></tr>
+    <tr><td class="l">your pipeline (refer everyone: 54.1)</td><td>93.0% (54/58; 83%-97%)</td><td>73.7% (101/138; 66%-81%)</td><td>28.5% (54/91; 19%-41%)</td><td>81.8</td></tr>
+    <tr><td class="l">your <code>expected.csv</code></td><td>0.92-0.99 (inside)</td><td>0.68-0.89 (inside)</td><td>0.21-0.43 (inside)</td><td>3 / 3 points</td></tr>
+  </table>
+  <table>
+    <tr><th class="l">same photograph, one thing changed: decision kept</th><th>tag on/off</th><th>clinic C camera</th><th>hazed as if 75-80</th><th>ungradable flagged</th><th>clinic D, outside the export (no points)</th></tr>
+    <tr><td class="l">pairs</td><td>63/70</td><td>37/40</td><td>17/17</td><td>18/20</td><td>sensitivity 33.3%, specificity 93.8%, ungradable 1/15</td></tr>
+  </table>
+  <ul class="b"><li class="plus">Sensitivity 0.93 on the hidden batch; 18 of 20 ungradable recognised</li></ul>
+</section>
+
+<section>
+  <div class="part"><h2>C. Hyperparameter optimization</h2><span class="what">the search 4 / 4 · protocol 3 / 3 · trial log 2 / 2 · interpretation 2 / 3</span><span class="pts">11 / 12</span></div>
+  <ul class="b"><li class="plus">TPE over 5 hyperparameters, a controlled default run</li><li class="minus">The decision threshold tuned for balanced accuracy inside the search; noise not measured</li></ul>
+</section>
+
+<section>
+  <div class="part"><h2>D. Reproducibility and documentation</h2><span class="what">README 4 / 4 · environment, seeds, paths 3 / 3 · rerun from the repository alone 5 / 5</span><span class="pts">12 / 12</span></div>
+  <ul class="b"><li class="plus">Lock, seeds; ran first time</li></ul>
+</section>
+
+<section>
+  <div class="part"><h2>E. The report</h2><span class="what">intended use 2 / 2 · data 3 / 3 · validation 2 / 2 · results 3 / 3 · self-estimate 3 / 3 · subgroups 2 / 4 · limitations 2 / 2 · AI tools 1 / 1</span><span class="pts">18 / 20</span></div>
+  <ul class="b"><li class="plus">Workload per 1000 screened at an 8 % prevalence</li><li class="minus">Subgroups only by clinic; camera, age and sex missing</li><li class="minus">Threshold tuned for balanced accuracy, not for sensitivity</li><li class="minus">The three &#x27;failure archetypes&#x27; (borderline grade 1/2, cataract haze, single field) have no source: no code lists or inspects the errors (evaluate.py writes only the confusion matrix and the per-clinic counts), no examples given; &#x27;every number from code&#x27; holds for the per-clinic results, not for this analysis</li></ul>
+</section>
+
+<footer>
+  <div class="key">
+    <div><b class="k-plus">+</b> what we appreciate, also beyond the task</div>
+    <div><b class="k-minus">&minus;</b> a flaw or something missing</div>
+    <div><b class="k-tilde">~</b> could be more thorough</div>
+  </div>
+  <div class="by">Evaluation by Jiří Chmelík · 2026-11-25<br>The comments were drafted with the help of AI and checked by the teacher.</div>
+</footer>
+
+<div class="screen viz-root"><p class="intro">On screen only, not in the PDF: the evaluation of your pipeline on the new batch in figures. Hover over a mark for its numbers.</p><h2>Does it beat the obvious alternatives?</h2>
+<p class="lead">Net benefit counts true referrals per 1000 patients minus the unnecessary ones, one missed patient
+weighing as much as 19 unnecessary referrals (risk threshold 5%). Your net benefit minus the reference's: -8.0 to 6.9 per 1000 (95 %, patient bootstrap); full gate points when the upper end is 0 or more.</p>
+<div class="card"><svg class="chart" viewBox="0 0 640 124" role="img"><line class="grid" x1="190.0" x2="190.0" y1="4" y2="100"/><text class="m" x="190.0" y="116" text-anchor="middle">0</text><line class="grid" x1="283.7" x2="283.7" y1="4" y2="100"/><text class="m" x="283.7" y="116" text-anchor="middle">25</text><line class="grid" x1="377.5" x2="377.5" y1="4" y2="100"/><text class="m" x="377.5" y="116" text-anchor="middle">50</text><line class="grid" x1="471.2" x2="471.2" y1="4" y2="100"/><text class="m" x="471.2" y="116" text-anchor="middle">75</text><line class="grid" x1="564.9" x2="564.9" y1="4" y2="100"/><text class="m" x="564.9" y="116" text-anchor="middle">100</text><g><title>refer everyone: 54</title><rect class="hit" x="0" y="9.0" width="640" height="30"/><text x="180" y="28.0" text-anchor="end">refer everyone</text><path class="ctx" d="M190.0,14.0 H388.7 Q392.7,14.0 392.7,18.0 V28.0 Q392.7,32.0 388.7,32.0 H190.0 Z"/><text class="v" x="398.7" y="28.0" text-anchor="start">54</text></g><g><title>teachers&#x27; frozen reference: 82</title><rect class="hit" x="0" y="39.0" width="640" height="30"/><text x="180" y="58.0" text-anchor="end">teachers&#x27; frozen reference</text><path class="ctx" d="M190.0,44.0 H491.7 Q495.7,44.0 495.7,48.0 V58.0 Q495.7,62.0 491.7,62.0 H190.0 Z"/><text class="v" x="501.7" y="58.0" text-anchor="start">82</text></g><g><title>your pipeline: 82</title><rect class="hit" x="0" y="69.0" width="640" height="30"/><text x="180" y="88.0" text-anchor="end">your pipeline</text><path class="main" d="M190.0,74.0 H492.7 Q496.7,74.0 496.7,78.0 V88.0 Q496.7,92.0 492.7,92.0 H190.0 Z"/><text class="v" x="502.7" y="88.0" text-anchor="start">82</text></g><line x1="570.0" x2="570.0" y1="2" y2="100" stroke="var(--ink2)" stroke-width="1.5"/><text class="m" x="566.0" y="10" text-anchor="end">perfect pipeline</text></svg></div>
+
+<h2>Where does it work?</h2>
+<p class="lead">Dots are the estimates, lines their 95 % intervals. Clinic D is a programme outside the export,
+with other cameras and real bad shots: it earns no points and shows how far the pipeline travels.</p>
+<div class="card"><div class="legend"><span><i style="background:var(--s1)"></i>the new batch</span><span><i style="background:var(--s2)"></i>clinic D, outside the export</span></div><svg class="chart" viewBox="0 0 640 216" role="img"><text class="v" x="150.0" y="14">Sensitivity</text><line class="grid" x1="160.0" x2="160.0" y1="22" y2="194"/><text class="m" x="160.0" y="209" text-anchor="middle">0%</text><line class="grid" x1="260.5" x2="260.5" y1="22" y2="194"/><text class="m" x="260.5" y="209" text-anchor="middle">50%</text><line class="grid" x1="361.0" x2="361.0" y1="22" y2="194"/><text class="m" x="361.0" y="209" text-anchor="middle">100%</text><text class="v" x="405.0" y="14">Specificity</text><line class="grid" x1="415.0" x2="415.0" y1="22" y2="194"/><text class="m" x="415.0" y="209" text-anchor="middle">0%</text><line class="grid" x1="515.5" x2="515.5" y1="22" y2="194"/><text class="m" x="515.5" y="209" text-anchor="middle">50%</text><line class="grid" x1="616.0" x2="616.0" y1="22" y2="194"/><text class="m" x="616.0" y="209" text-anchor="middle">100%</text><text x="140" y="43.0" text-anchor="end">all, patients</text><g><title>sensitivity 93.0% (54/58; 83%-97%)</title><rect class="hit" x="154.0" y="26" width="221.0" height="26"/><line class="line main" x1="327.2" x2="355.5" y1="39.0" y2="39.0" opacity=".45"/><circle class="main ring" cx="346.9" cy="39.0" r="5"/></g><g><title>specificity 73.7% (101/138; 66%-81%)</title><rect class="hit" x="409.0" y="26" width="221.0" height="26"/><line class="line main" x1="546.9" x2="576.8" y1="39.0" y2="39.0" opacity=".45"/><circle class="main ring" cx="563.2" cy="39.0" r="5"/></g><text x="140" y="87.0" text-anchor="end">clinic A, images</text><g><title>sensitivity 89.5% (17/19; 69%-97%)</title><rect class="hit" x="154.0" y="70" width="221.0" height="26"/><line class="line main" x1="297.9" x2="355.1" y1="83.0" y2="83.0" opacity=".45"/><circle class="main ring" cx="339.8" cy="83.0" r="5"/></g><g><title>specificity 80.8% (25/31; 64%-91%)</title><rect class="hit" x="409.0" y="70" width="221.0" height="26"/><line class="line main" x1="543.3" x2="597.8" y1="83.0" y2="83.0" opacity=".45"/><circle class="main ring" cx="577.4" cy="83.0" r="5"/></g><text x="140" y="113.0" text-anchor="end">clinic B, images</text><g><title>sensitivity 88.5% (69/78; 80%-94%)</title><rect class="hit" x="154.0" y="96" width="221.0" height="26"/><line class="line main" x1="319.8" x2="348.6" y1="109.0" y2="109.0" opacity=".45"/><circle class="main ring" cx="337.8" cy="109.0" r="5"/></g><g><title>specificity 86.8% (267/316; 82%-90%)</title><rect class="hit" x="409.0" y="96" width="221.0" height="26"/><line class="line main" x1="580.8" x2="596.2" y1="109.0" y2="109.0" opacity=".45"/><circle class="main ring" cx="589.4" cy="109.0" r="5"/></g><text x="140" y="139.0" text-anchor="end">clinic C, images</text><g><title>sensitivity 100.0% (22/22; 85%-100%)</title><rect class="hit" x="154.0" y="122" width="221.0" height="26"/><line class="line main" x1="331.1" x2="361.0" y1="135.0" y2="135.0" opacity=".45"/><circle class="main ring" cx="361.0" cy="135.0" r="5"/></g><g><title>specificity 81.9% (41/48; 68%-91%)</title><rect class="hit" x="409.0" y="122" width="221.0" height="26"/><line class="line main" x1="551.8" x2="597.1" y1="135.0" y2="135.0" opacity=".45"/><circle class="main ring" cx="579.7" cy="135.0" r="5"/></g><text x="140" y="183.0" text-anchor="end">clinic D (no points)</text><g><title>sensitivity 33.3% (10/30; 19%-51%)</title><rect class="hit" x="154.0" y="166" width="221.0" height="26"/><line class="line s2" x1="198.7" x2="263.0" y1="179.0" y2="179.0" opacity=".45"/><circle class="s2 ring" cx="227.0" cy="179.0" r="5"/></g><g><title>specificity 93.8% (67/72; 86%-97%)</title><rect class="hit" x="409.0" y="166" width="221.0" height="26"/><line class="line s2" x1="587.2" x2="610.9" y1="179.0" y2="179.0" opacity=".45"/><circle class="s2 ring" cx="603.5" cy="179.0" r="5"/></g></svg></div>
+<details><summary>Clinic D in numbers</summary><table><tr><th>Problems with the file</th><td class='n'>none</td></tr><tr><th>Missing images</th><td class='n'>0</td></tr><tr><th>Sensitivity (patients = images)</th><td class='n'>33.3% (10/30; 19%-51%)</td></tr><tr><th>Specificity</th><td class='n'>93.8% (67/72; 86%-97%)</td></tr><tr><th>PPV at the screening prevalence</th><td class='n'>37.3% (10/15; 16%-66%)</td></tr><tr><th>Net benefit / 1000</th><td class='n'>30.4 (refer everyone 52.6)</td></tr><tr><th>AUC of p_refer (weighted)</th><td class='n'>0.786</td></tr><tr><th>Ungradable images flagged as ungradable</th><td class='n'>6.7% (1/15; 1%-30%)</td></tr><tr><th>Ungradable images called no_refer (unsafe)</th><td class='n'>20.0% (3/15; 7%-45%)</td></tr></table></details>
+
+<h2>The same photograph, one thing changed</h2>
+<p class="lead">Pairs whose decision (sent to a human or not) stayed the same when only one nuisance changed; for the
+haze, a referred eye must stay referred. 2 points per scored kind, 0 at 75% or less.</p>
+<div class="card"><svg class="chart" viewBox="0 0 640 154" role="img"><line class="grid" x1="190.0" x2="190.0" y1="4" y2="130"/><text class="m" x="190.0" y="146" text-anchor="middle">0%</text><line class="grid" x1="285.0" x2="285.0" y1="4" y2="130"/><text class="m" x="285.0" y="146" text-anchor="middle">25%</text><line class="grid" x1="380.0" x2="380.0" y1="4" y2="130"/><text class="m" x="380.0" y="146" text-anchor="middle">50%</text><line class="grid" x1="475.0" x2="475.0" y1="4" y2="130"/><text class="m" x="475.0" y="146" text-anchor="middle">75%</text><line class="grid" x1="570.0" x2="570.0" y1="4" y2="130"/><text class="m" x="570.0" y="146" text-anchor="middle">100%</text><g><title>tag switched on / off: 63 of 70 pairs kept their decision</title><rect class="hit" x="0" y="9.0" width="640" height="30"/><text x="180" y="28.0" text-anchor="end">tag switched on / off</text><path class="main" d="M190.0,14.0 H528.0 Q532.0,14.0 532.0,18.0 V28.0 Q532.0,32.0 528.0,32.0 H190.0 Z"/><text class="v" x="538.0" y="28.0" text-anchor="start">90%</text></g><g><title>re-shot, clinic C camera: 37 of 40 pairs kept their decision</title><rect class="hit" x="0" y="39.0" width="640" height="30"/><text x="180" y="58.0" text-anchor="end">re-shot, clinic C camera</text><path class="main" d="M190.0,44.0 H537.5 Q541.5,44.0 541.5,48.0 V58.0 Q541.5,62.0 537.5,62.0 H190.0 Z"/><text class="v" x="547.5" y="58.0" text-anchor="start">92%</text></g><g><title>hazed as if 75-80: 17 of 17 pairs kept their decision</title><rect class="hit" x="0" y="69.0" width="640" height="30"/><text x="180" y="88.0" text-anchor="end">hazed as if 75-80</text><path class="main" d="M190.0,74.0 H566.0 Q570.0,74.0 570.0,78.0 V88.0 Q570.0,92.0 566.0,92.0 H190.0 Z"/><text class="v" x="576.0" y="88.0" text-anchor="start">100%</text></g><g><title>B at device 02 size (not scored): 12 of 15 pairs kept their decision</title><rect class="hit" x="0" y="99.0" width="640" height="30"/><text x="180" y="118.0" text-anchor="end">B at device 02 size (not scored)</text><path class="ctx" d="M190.0,104.0 H490.0 Q494.0,104.0 494.0,108.0 V118.0 Q494.0,122.0 490.0,122.0 H190.0 Z"/><text class="v" x="500.0" y="118.0" text-anchor="start">80%</text></g><line x1="475.0" x2="475.0" y1="2" y2="130" stroke="var(--ink2)" stroke-width="1.5"/><text class="m" x="471.0" y="10" text-anchor="end">0 points at or below</text></svg></div>
+<details><summary>Healthy photographs that became referred, and graded damage</summary>
+<table><tr><th>changed</th><th>healthy, not referred as original, referred as copy</th></tr><tr><td>tag</td><td class='n'>12.2% (5/41; 5%-26%)</td></tr><tr><td>camera</td><td class='n'>12.0% (3/25; 4%-30%)</td></tr><tr><td>device</td><td class='n'>23.1% (3/13; 8%-50%)</td></tr></table>
+<table><tr><th>damage, severity</th><th>flagged ungradable</th><th>called no_refer</th></tr><tr><td>0.35</td><td class='n'>60.0% (6/10; 31%-83%)</td><td class='n'>30.0% (3/10; 11%-60%)</td></tr><tr><td>0.65</td><td class='n'>70.0% (7/10; 40%-89%)</td><td class='n'>10.0% (1/10; 2%-40%)</td></tr><tr><td>1</td><td class='n'>100.0% (10/10; 72%-100%)</td><td class='n'>0.0% (0/10; 0%-28%)</td></tr></table></details>
+
+<h2>Did you know what to expect?</h2>
+<p class="lead">Your <code>expected.csv</code>: the band is your 95 % interval, the tick your estimate, the dot the
+value on the new batch. A point for each interval that holds it and is at most 0.30 wide.
+</p>
+<div class="card"><svg class="chart" viewBox="0 0 640 134" role="img"><line class="grid" x1="150.0" x2="150.0" y1="4" y2="112"/><text class="m" x="150.0" y="127" text-anchor="middle">0%</text><line class="grid" x1="245.0" x2="245.0" y1="4" y2="112"/><text class="m" x="245.0" y="127" text-anchor="middle">25%</text><line class="grid" x1="340.0" x2="340.0" y1="4" y2="112"/><text class="m" x="340.0" y="127" text-anchor="middle">50%</text><line class="grid" x1="435.0" x2="435.0" y1="4" y2="112"/><text class="m" x="435.0" y="127" text-anchor="middle">75%</text><line class="grid" x1="530.0" x2="530.0" y1="4" y2="112"/><text class="m" x="530.0" y="127" text-anchor="middle">100%</text><g><title>your interval 0.92-0.99, new batch 0.930: inside</title><rect class="hit" x="0" y="8.0" width="640" height="34"/><text x="140" y="29.0" text-anchor="end">sensitivity</text><rect class="wash" x="499.6" y="16.0" width="26.6" height="18" rx="4"/><line class="mark" x1="514.8" x2="514.8" y1="16.0" y2="34.0"/><circle class="main ring" cx="503.3" cy="25.0" r="5.5"/><text class="v" x="544" y="29.0">1 point</text></g><g><title>your interval 0.68-0.89, new batch 0.737: inside</title><rect class="hit" x="0" y="42.0" width="640" height="34"/><text x="140" y="63.0" text-anchor="end">specificity</text><rect class="wash" x="408.4" y="50.0" width="79.8" height="18" rx="4"/><line class="mark" x1="450.2" x2="450.2" y1="50.0" y2="68.0"/><circle class="main ring" cx="430.2" cy="59.0" r="5.5"/><text class="v" x="544" y="63.0">1 point</text></g><g><title>your interval 0.21-0.43, new batch 0.285: inside</title><rect class="hit" x="0" y="76.0" width="640" height="34"/><text x="140" y="97.0" text-anchor="end">PPV</text><rect class="wash" x="229.8" y="84.0" width="83.6" height="18" rx="4"/><line class="mark" x1="256.4" x2="256.4" y1="84.0" y2="102.0"/><circle class="main ring" cx="258.4" cy="93.0" r="5.5"/><text class="v" x="544" y="97.0">1 point</text></g></svg></div>
+
+<h2>Who goes to a human?</h2>
+<p class="lead">Share of photographs sent to a human (referred or flagged ungradable) by the true grade, unweighted.
+Gray: grades that do not need referral.</p>
+<div class="card"><svg class="chart" viewBox="0 0 640 214" role="img"><line class="grid" x1="190.0" x2="190.0" y1="4" y2="190"/><text class="m" x="190.0" y="206" text-anchor="middle">0%</text><line class="grid" x1="285.0" x2="285.0" y1="4" y2="190"/><text class="m" x="285.0" y="206" text-anchor="middle">25%</text><line class="grid" x1="380.0" x2="380.0" y1="4" y2="190"/><text class="m" x="380.0" y="206" text-anchor="middle">50%</text><line class="grid" x1="475.0" x2="475.0" y1="4" y2="190"/><text class="m" x="475.0" y="206" text-anchor="middle">75%</text><line class="grid" x1="570.0" x2="570.0" y1="4" y2="190"/><text class="m" x="570.0" y="206" text-anchor="middle">100%</text><g><title>grade 0, no DR: 46 of 351 images sent to a human</title><rect class="hit" x="0" y="9.0" width="640" height="30"/><text x="180" y="28.0" text-anchor="end">grade 0, no DR</text><path class="ctx" d="M190.0,14.0 H235.8 Q239.8,14.0 239.8,18.0 V28.0 Q239.8,32.0 235.8,32.0 H190.0 Z"/><text class="v" x="245.8" y="28.0" text-anchor="start">13%</text></g><g><title>grade 1, mild: 16 of 44 images sent to a human</title><rect class="hit" x="0" y="39.0" width="640" height="30"/><text x="180" y="58.0" text-anchor="end">grade 1, mild</text><path class="ctx" d="M190.0,44.0 H324.2 Q328.2,44.0 328.2,48.0 V58.0 Q328.2,62.0 324.2,62.0 H190.0 Z"/><text class="v" x="334.2" y="58.0" text-anchor="start">36%</text></g><g><title>grade 2, moderate: 51 of 61 images sent to a human</title><rect class="hit" x="0" y="69.0" width="640" height="30"/><text x="180" y="88.0" text-anchor="end">grade 2, moderate</text><path class="main" d="M190.0,74.0 H503.7 Q507.7,74.0 507.7,78.0 V88.0 Q507.7,92.0 503.7,92.0 H190.0 Z"/><text class="v" x="513.7" y="88.0" text-anchor="start">84%</text></g><g><title>grade 3, severe: 42 of 42 images sent to a human</title><rect class="hit" x="0" y="99.0" width="640" height="30"/><text x="180" y="118.0" text-anchor="end">grade 3, severe</text><path class="main" d="M190.0,104.0 H566.0 Q570.0,104.0 570.0,108.0 V118.0 Q570.0,122.0 566.0,122.0 H190.0 Z"/><text class="v" x="576.0" y="118.0" text-anchor="start">100%</text></g><g><title>grade 4, proliferative: 15 of 16 images sent to a human</title><rect class="hit" x="0" y="129.0" width="640" height="30"/><text x="180" y="148.0" text-anchor="end">grade 4, proliferative</text><path class="main" d="M190.0,134.0 H542.2 Q546.2,134.0 546.2,138.0 V148.0 Q546.2,152.0 542.2,152.0 H190.0 Z"/><text class="v" x="552.2" y="148.0" text-anchor="start">94%</text></g><g><title>ungradable: 20 of 20 images sent to a human</title><rect class="hit" x="0" y="159.0" width="640" height="30"/><text x="180" y="178.0" text-anchor="end">ungradable</text><path class="main" d="M190.0,164.0 H566.0 Q570.0,164.0 570.0,168.0 V178.0 Q570.0,182.0 566.0,182.0 H190.0 Z"/><text class="v" x="576.0" y="178.0" text-anchor="start">100%</text></g></svg></div>
+
+</div>
+</body>
+</html>
